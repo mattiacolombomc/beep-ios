@@ -44,6 +44,11 @@ enum HTMLDocument {
         blockquote { border-left: 3px solid -apple-system-separator; margin: 0; padding-left: 12px; color: -apple-system-secondary-label; }
         pre { overflow-x: auto; padding: 8px; background: -apple-system-secondary-background; border-radius: 8px; }
         hr { border: 0; border-top: 1px solid -apple-system-separator; margin: 20px 0; }
+        /* Text pasted from Word or a mail brings its own colours, fonts and sizes as inline styles:
+           black on white, unreadable blocks in dark mode. The app's own look wins. */
+        .content [style], .content font { color: inherit !important; background: transparent !important; font-family: inherit !important; font-size: inherit !important; line-height: inherit !important; }
+        .content [bgcolor] { background: transparent !important; }
+        .content a, .content a [style], .content a font { color: -apple-system-blue !important; }
         </style></head><body>\(parts.joined())</body></html>
         """
     }
