@@ -224,6 +224,10 @@ struct FileContextMenu: View {
     @Environment(FileSelection.self) private var selection: FileSelection?
 
     var body: some View {
+        Group { items }.menuIcons()
+    }
+
+    @ViewBuilder private var items: some View {
         if let selection {
             // Long press → Select starts multi-select with this file, as in Files and Mail.
             Button { withAnimation(.snappy) { selection.select([file]) } } label: { Label("Select", systemImage: "checkmark.circle") }

@@ -255,3 +255,9 @@ final class SearchText {
     /// Bumped to move the cursor into the field (Mac toolbar field).
     var focusRequest = 0
 }
+
+extension View {
+    /// Inside a menu: every item shows its symbol next to the title. A Mac menu drops the symbols
+    /// of its items unless told otherwise, and a button styled as icon-only passes that on to its menu.
+    func menuIcons() -> some View { labelStyle(.titleAndIcon) }
+}

@@ -157,6 +157,7 @@ struct FolderTree: View {
                         let inPath = module.liveFiles.filter { $0.filepath.hasPrefix(path) }
                         SelectFolderButton(files: inPath)
                         Button { sync.downloads.enqueue(inPath) } label: { Label("Download folder", systemImage: "arrow.down.circle") }
+                            .menuIcons()
                     }
                 }
                 let gone = removed
@@ -190,12 +191,15 @@ struct FolderTree: View {
         .animation(.spring(duration: 0.32, bounce: 0.18), value: isOpen)
         .contextMenu {
             SelectFolderButton(files: module.liveFiles)
-            Button { sync.downloads.enqueue(module.liveFiles) } label: { Label("Download folder", systemImage: "arrow.down.circle") }
-            #if os(macOS)
-            if let dir = opener.directory(of: module) {
-                Button { opener.reveal(dir) } label: { Label("Show in Finder", systemImage: "folder") }
+            Group {
+                Button { sync.downloads.enqueue(module.liveFiles) } label: { Label("Download folder", systemImage: "arrow.down.circle") }
+                #if os(macOS)
+                if let dir = opener.directory(of: module) {
+                    Button { opener.reveal(dir) } label: { Label("Show in Finder", systemImage: "folder") }
+                }
+                #endif
             }
-            #endif
+            .menuIcons()
         }
     }
 
@@ -239,6 +243,10 @@ private struct SelectFolderButton: View {
     @Environment(FileSelection.self) private var selection: FileSelection?
 
     var body: some View {
+        Group { items }.menuIcons()
+    }
+
+    @ViewBuilder private var items: some View {
         if let selection, !files.isEmpty {
             if selection.isActive && selection.allSelected(in: files) {
                 Button { withAnimation(.snappy) { selection.deselect(files) } } label: { Label("Deselect Folder", systemImage: "circle") }

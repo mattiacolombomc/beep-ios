@@ -1374,6 +1374,16 @@
         }
       }
     },
+    "Clear filters": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rimuovi filtri"
+          }
+        }
+      }
+    },
     "Continue": {
       "localizations": {
         "it": {

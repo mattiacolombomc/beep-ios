@@ -60,6 +60,7 @@ struct StorageView: View {
                             }
                             .contextMenu {
                                 Button("Remove downloads", systemImage: "trash", role: .destructive) { removeTarget = item.course }
+                                    .menuIcons()
                             }
                     }
                 } footer: {

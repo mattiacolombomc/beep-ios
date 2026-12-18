@@ -515,6 +515,7 @@ private struct StatusHeader: View {
             .contextMenu {
                 Button("Mark all as seen", systemImage: "checkmark.circle") { _ = try? Course.markAllSeen(in: modelContext) }
                     .disabled(newCount == 0)
+                    .menuIcons()
             }
 
             StatusTile(symbol: syncSymbol, title: "Sync", value: syncValue, detail: syncDetail, tint: .secondary)
@@ -589,6 +590,10 @@ struct CourseContextMenu: View {
     }
 
     var body: some View {
+        Group { items }.menuIcons()
+    }
+
+    @ViewBuilder private var items: some View {
         if course.newFilesCount > 0 {
             Button("Mark as seen", systemImage: "checkmark.circle") { course.markSeen() }
         }
@@ -783,26 +788,45 @@ struct CoursesFilterMenu: View {
 
     private var isFilterActive: Bool { yearFilter != .all || semesterFilter != .all || showHidden || showArchived || onlyNew || onlyAutoDownload }
 
+    private func clearFilters() {
+        yearFilter = .all
+        semesterFilter = .all
+        showHidden = false
+        showArchived = false
+        onlyNew = false
+        onlyAutoDownload = false
+    }
+
     var body: some View {
         Menu {
-            Picker("Years", selection: $yearFilter) {
-                ForEach(YearFilter.allCases) { Text($0.label).tag($0) }
-                ForEach(sync.academicYears, id: \.self) { year in
-                    Text(YearFilter.year(year).label).tag(YearFilter.year(year))
+            Group {
+                Picker(selection: $yearFilter) {
+                    ForEach(YearFilter.allCases) { Text($0.label).tag($0) }
+                    ForEach(sync.academicYears, id: \.self) { year in
+                        Text(YearFilter.year(year).label).tag(YearFilter.year(year))
+                    }
+                } label: {
+                    Label("Years", systemImage: "graduationcap")
                 }
+                Picker(selection: $semesterFilter) {
+                    ForEach(SemesterFilter.allCases) { Text($0.label).tag($0) }
+                } label: {
+                    Label("Period", systemImage: "calendar")
+                }
+                Toggle("Only with new files", systemImage: "sparkles", isOn: $onlyNew)
+                Toggle("Only auto-download", systemImage: "arrow.down.circle", isOn: $onlyAutoDownload)
+                Divider()
+                Toggle("Show archived", systemImage: "archivebox", isOn: $showArchived)
+                Toggle("Show hidden on WeBeep", systemImage: "eye.slash", isOn: $showHidden)
+                Divider()
+                Button("Clear filters", systemImage: "xmark.circle", action: clearFilters)
+                    .disabled(!isFilterActive)
+                Divider()
+                Button { sync.semesters.resolveDue(force: true) } label: { Label("Refresh periods from the catalogue", systemImage: "calendar.badge.clock") }
+                    .disabled(sync.semesters.isRunning)
+                Button(action: findOtherCourses) { Label("Find other courses…", systemImage: "books.vertical") }
             }
-            Picker("Period", selection: $semesterFilter) {
-                ForEach(SemesterFilter.allCases) { Text($0.label).tag($0) }
-            }
-            Toggle("Only with new files", systemImage: "sparkles", isOn: $onlyNew)
-            Toggle("Only auto-download", systemImage: "arrow.down.circle", isOn: $onlyAutoDownload)
-            Divider()
-            Toggle("Show archived", systemImage: "archivebox", isOn: $showArchived)
-            Toggle("Show hidden on WeBeep", systemImage: "eye.slash", isOn: $showHidden)
-            Divider()
-            Button { sync.semesters.resolveDue(force: true) } label: { Label("Refresh periods from the catalogue", systemImage: "calendar.badge.clock") }
-                .disabled(sync.semesters.isRunning)
-            Button(action: findOtherCourses) { Label("Find other courses…", systemImage: "books.vertical") }
+            .menuIcons()
         } label: {
             Label("Filter", systemImage: isFilterActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
         }
