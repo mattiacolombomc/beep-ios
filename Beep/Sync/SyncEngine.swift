@@ -42,6 +42,20 @@ final class SyncEngine {
     /// only need "is a sync running" read this and are not re-rendered 56 times per sync.
     private(set) var isIndexing = false
     private(set) var lastReport: Report?
+    /// Goes up when a sync changed the lists of one course (a file, a module or a section came
+    /// or went). The course's screen reads it to list them again: the rows it holds do not say so.
+    /// One counter per course, so a change in a course re-renders only the screen showing it.
+    @Observable final class ContentRevision {
+        fileprivate(set) var value = 0
+    }
+    @ObservationIgnored private var contentRevisions: [Int: ContentRevision] = [:]
+
+    func contentRevision(of courseID: Int) -> ContentRevision {
+        if let revision = contentRevisions[courseID] { return revision }
+        let revision = ContentRevision()
+        contentRevisions[courseID] = revision
+        return revision
+    }
     private(set) var lastSyncAt: Date? {
         didSet {
             UserDefaults.standard.set(lastSyncAt, forKey: "lastSyncAt")
@@ -134,6 +148,17 @@ final class SyncEngine {
             // Each save merges into the main context and every list re-fetches and re-renders:
             // save at most every couple of seconds instead of once per course.
             var lastSave = Date.now
+            // Courses whose lists changed and are not saved yet.
+            var stale: Set<Int> = []
+            func saveIndexed() async throws {
+                try await store.save()
+                lastSave = .now
+                guard !stale.isEmpty else { return }
+                // The screens that hold these courses still list what they had: read them again.
+                LoadedContent.refresh(courseIDs: stale, in: context)
+                for id in stale { contentRevision(of: id).value += 1 }
+                stale = []
+            }
             var iterator = targets.makeIterator()
             var inFlight: [Int: Task<[SectionDTO], Error>] = [:]
             func launch(_ c: IndexActor.CourseRef) { inFlight[c.id] = Task { try await client.courseContents(courseID: c.id) } }
@@ -149,6 +174,7 @@ final class SyncEngine {
                     #endif
                     if let result = try await store.upsertContents(sections, courseID: id, token: client.token, save: false) {
                         report.coursesIndexed += 1
+                        if result.diff.changesLists { stale.insert(id) }
                         // A course indexed for the first time is a baseline, not news:
                         // its files must never trigger badges or notifications.
                         if !result.isFirstIndex {
@@ -160,14 +186,12 @@ final class SyncEngine {
                         if !result.diff.removedFiles.isEmpty {
                             // Keep the downloaded copies of what just left WeBeep (renamed on disk)
                             // before a download of this course can write a file with the same name.
-                            try await store.save()
-                            lastSave = .now
+                            try await saveIndexed()
                             try? RemovedContent.settle(in: context, local: downloads.local)
                         }
                         if !result.wantedKeys.isEmpty {
                             // The download queue fetches the files on the main context: they must be saved.
-                            try await store.save()
-                            lastSave = .now
+                            try await saveIndexed()
                             let wanted = try files(withKeys: result.wantedKeys)
                             downloads.enqueue(wanted, background: trigger == .background)
                             report.queuedDownloads += wanted.count
@@ -186,13 +210,12 @@ final class SyncEngine {
                 }
                 done += 1
                 if Date.now.timeIntervalSince(lastSave) > 2 {
-                    try? await store.save()
-                    lastSave = .now
+                    try? await saveIndexed()
                 }
                 if let c = iterator.next() { launch(c) }
                 phase = .indexing(done: done, total: targets.count, current: inFlight.keys.compactMap { byID[$0]?.title }.first)
             }
-            try? await store.save()
+            try? await saveIndexed()
             if let userID, let dto = try? await client.popupNotifications(userID: userID) {
                 report.newAnnouncements = (try? await store.upsertNotifications(dto.notifications)) ?? 0
             }

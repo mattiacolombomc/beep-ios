@@ -24,6 +24,10 @@ nonisolated struct Indexer {
         var newFiles: [String] = []
         var updatedFiles: [String] = []
         var removedFiles: [String] = []
+        /// A section or a module appeared, left, came back or moved.
+        var structureChanged = false
+        /// The lists of the course changed, not just the details of a row.
+        var changesLists: Bool { structureChanged || !newFiles.isEmpty || !removedFiles.isEmpty }
     }
 
     // MARK: Courses
@@ -101,7 +105,9 @@ nonisolated struct Indexer {
                 section = CourseSection(id: sDTO.id, name: "", position: sIndex, summary: nil)
                 context.insert(section)
                 section.course = course
+                diff.structureChanged = true
             }
+            if section.removedAt != nil { diff.structureChanged = true }
             section.removedAt = nil
             section.name = Multilang.resolve(sDTO.name, language: language)
             section.position = sIndex
@@ -112,12 +118,14 @@ nonisolated struct Indexer {
                 let module: CourseModule
                 if let m = oldModules.removeValue(forKey: mDTO.id) {
                     module = m
+                    if module.section !== section || module.removedAt != nil { diff.structureChanged = true }
                     module.section = section
                 } else {
                     module = CourseModule(id: mDTO.id, name: "", modname: mDTO.modname, instance: mDTO.instance,
                                           url: mDTO.url, descriptionHTML: nil, position: mIndex)
                     context.insert(module)
                     module.section = section
+                    diff.structureChanged = true
                 }
                 module.removedAt = nil
                 module.name = Multilang.resolve(mDTO.name, language: language)
@@ -165,8 +173,8 @@ nonisolated struct Indexer {
         // Gone from WeBeep. Nothing is deleted here: a view may be holding these rows, and reading
         // a deleted SwiftData model is a fatal error (crash in 0.2.0 (21)). They are marked, the
         // views skip them, and `RemovedContent` keeps the downloaded files and purges the rest at launch.
-        for (_, s) in oldSections where s.removedAt == nil { s.removedAt = stamp }
-        for (_, m) in oldModules where m.removedAt == nil { m.removedAt = stamp }
+        for (_, s) in oldSections where s.removedAt == nil { s.removedAt = stamp; diff.structureChanged = true }
+        for (_, m) in oldModules where m.removedAt == nil { m.removedAt = stamp; diff.structureChanged = true }
         for (key, f) in oldFiles {
             f.removedAt = stamp
             diff.removedFiles.append(key)

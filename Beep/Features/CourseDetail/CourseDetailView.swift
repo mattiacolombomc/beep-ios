@@ -103,6 +103,8 @@ private struct CourseContentView: View {
             ? FilteredFilesSection.files(of: course, query: query, scope: scope, sort: sort, onlyNew: onlyNew, lastSeen: lastSeenAtOpen,
                                          includeRemoved: removedDisplay != .hidden)
             : []
+        // A sync changed the lists of this course: sections, modules and folders are read again.
+        let revision = sync.contentRevision(of: course.id).value
         List {
             if !isFiltering {
                 Section {
@@ -135,19 +137,19 @@ private struct CourseContentView: View {
                         Section {
                             if removedDisplay == .inline {
                                 ForEach(modules.filter { $0.removedAt == nil || $0.showsAsRemoved }) { module in
-                                    ModuleRow(module: module, course: course, lastSeen: lastSeenAtOpen, removedDisplay: removedDisplay)
+                                    ModuleRow(module: module, course: course, lastSeen: lastSeenAtOpen, removedDisplay: removedDisplay, revision: revision)
                                     if module.removedAt == nil, module.kind != .folder {
                                         ForEach(module.keptRemovedFiles) { file in FileRow(file: file) }
                                     }
                                 }
                             } else {
                                 ForEach(live) { module in
-                                    ModuleRow(module: module, course: course, lastSeen: lastSeenAtOpen, removedDisplay: removedDisplay)
+                                    ModuleRow(module: module, course: course, lastSeen: lastSeenAtOpen, removedDisplay: removedDisplay, revision: revision)
                                 }
                                 if !removed.isEmpty || !strays.isEmpty {
                                     RemovedGroup(count: removed.count + strays.count) {
                                         ForEach(removed) { module in
-                                            ModuleRow(module: module, course: course, lastSeen: lastSeenAtOpen, removedDisplay: removedDisplay)
+                                            ModuleRow(module: module, course: course, lastSeen: lastSeenAtOpen, removedDisplay: removedDisplay, revision: revision)
                                         }
                                         ForEach(strays) { file in FileRow(file: file) }
                                     }

@@ -6,6 +6,8 @@ struct ModuleRow: View {
     let course: Course
     let lastSeen: Date?
     var removedDisplay: RemovedDisplay = .grouped
+    /// The course's `SyncEngine.ContentRevision`: a new value makes the row read its files again.
+    var revision = 0
     @Environment(\.openURL) private var openURL
     @State private var expanded = false
 
@@ -19,7 +21,7 @@ struct ModuleRow: View {
                 GenericModuleRow(module: module, symbol: "doc")
             }
         case .folder:
-            FolderTree(module: module, lastSeen: lastSeen, removedDisplay: removedDisplay)
+            FolderTree(module: module, lastSeen: lastSeen, removedDisplay: removedDisplay, revision: revision)
         case .label:
             if let html = module.descriptionHTML {
                 HTMLText(html: html)
@@ -111,6 +113,8 @@ struct FolderTree: View {
     let module: CourseModule
     let lastSeen: Date?
     var removedDisplay: RemovedDisplay = .grouped
+    /// The course's `SyncEngine.ContentRevision`: a new value makes the folder list its files again.
+    var revision = 0
     @Environment(SyncEngine.self) private var sync
     @Environment(FileOpener.self) private var opener
     @State private var expandedPaths: Set<String> = []
